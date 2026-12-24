@@ -1,20 +1,17 @@
 # The Hollow Forest
 
-Een browsergame rond een onbekende Jedi, met Force-mechanieken en puzzels.
+Atmosferische Jedi Metroidvania met Force-mechanics, ontdekking en omgevingspuzzels.
 
-## Laatst bekende speelbare build
+## Spelen
 
-- **v56 DEV**: `The-Hollow-Forest-v56-dev.html` (24 december 2026).
-- De v56-build is beschikbaar als origineel HTML-bestand in de ChatGPT-projectconversatie; **de gamebuild is nog niet naar deze repository geüpload**.
-- De paginatitel in deze build noemt nog `v0.54 DEV`; voor versiebeheer geldt voorlopig de bestandsnaam v56.
+Open `Game.html` in een moderne desktopbrowser. F2 opent de DEV-navigatie. De originele v56-build is geïmporteerd op main in commit `433eaafa390356e206ce2eb89b7d2b58c98e84f4`. De interne titel v0.54 DEV is historisch behouden.
 
-## Ontwikkelafspraken
+## Documentatie
 
-- `main` bevat alleen bewust geaccepteerde versies.
-- Nieuwe onderdelen en wijzigingen ontwikkelen we op featurebranches en beoordelen we via pull requests.
-- We bewaren de originele v56-build ongewijzigd als historische referentie voordat we de code opsplitsen.
-- Testversies krijgen een duidelijk versienummer en een korte changelog.
+- [Game Design Document](docs/GAME_DESIGN.md): visie, mechanics en ontwerpgrenzen.
+- [AGENTS.md](AGENTS.md): ontwikkelrichtlijnen voor AI en mensen.
+- [Changelog](CHANGELOG.md): versiegeschiedenis.
 
-## Eerstvolgende stap
+## Workflow
 
-Importeer `The-Hollow-Forest-v56-dev.html` als beginversie. Splits daarna HTML, styling, gamecode en assets gecontroleerd op zonder spelgedrag te wijzigen.
+`main` bewaart geaccepteerde builds; `develop` is de integratiebranch. Werk op featurebranches en gebruik pull requests. Beoordeel ontwerpwijzigingen expliciet. De eerstvolgende technische stap is een gedragsneutrale refactor met regressietests. Geen buildstap vereist voor de originele HTML.

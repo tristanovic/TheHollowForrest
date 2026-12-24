@@ -1,0 +1,3 @@
+# Development instructions
+
+Read `docs/GAME_DESIGN.md` before modifying gameplay, visuals, story, controls or world structure. Treat established decisions as constraints, observed implementation as evidence, and proposals as unapproved. Do not silently change genre, palette, controls, Force physics or progression. Preserve the original v56 artifact once imported. For each change, document design impact, tests and unresolved questions. Use feature branches and pull requests; do not merge without approval. Never claim browser tests were performed unless actually executed. Keep the GDD and changelog synchronized with approved changes.
