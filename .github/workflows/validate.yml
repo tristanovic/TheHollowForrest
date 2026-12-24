@@ -1,0 +1,21 @@
+name: Validate game
+on: [push, pull_request]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/game.js
+      - name: Verify initial extraction
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html = Path('index.html').read_text()
+          for i in (1, 2):
+              html = html.replace(f'<link rel="stylesheet" href="src/style-{i}.css">', '<style>'+Path(f'src/style-{i}.css').read_text()+'</style>')
+          html = html.replace('<script src="src/game.js"></script>', '<script>'+Path('src/game.js').read_text()+'</script>')
+          assert html == Path('Game.html').read_text(), 'Baseline extraction differs; update this initial migration check deliberately when gameplay development begins.'
+          PY
