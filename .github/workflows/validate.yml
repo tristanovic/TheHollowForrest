@@ -8,14 +8,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check src/game.js
-      - name: Verify initial extraction
+      - run: |
+          node --check assets/embedded.js
+          node --check src/game.js
+      - name: Verify extraction against original baseline
         run: |
           python - <<'PY'
           from pathlib import Path
+          import json
           html = Path('index.html').read_text()
           for i in (1, 2):
               html = html.replace(f'<link rel="stylesheet" href="src/style-{i}.css">', '<style>'+Path(f'src/style-{i}.css').read_text()+'</style>')
-          html = html.replace('<script src="src/game.js"></script>', '<script>'+Path('src/game.js').read_text()+'</script>')
-          assert html == Path('Game.html').read_text(), 'Baseline extraction differs; update this initial migration check deliberately when gameplay development begins.'
+          assets = Path('assets/embedded.js').read_text()
+          decl, med = assets.split('\nconst meditationAsset = ', 1)
+          med = json.loads(med.strip()[:-1])
+          js = Path('src/game.js').read_text()
+          js = js[:1]+decl+js[1:].replace('images.meditate.src=meditationAsset', 'images.meditate.src='+json.dumps(med), 1)
+          html = html.replace('<script src="assets/embedded.js"></script><script src="src/game.js"></script>', '<script>'+js+'</script>')
+          assert html == Path('Game.html').read_text(), 'Baseline differs; revise this migration check deliberately when gameplay changes begin.'
           PY
