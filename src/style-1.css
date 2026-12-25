@@ -1,0 +1,1 @@
+body{margin:0;background:#080808;color:#aaa;font:15px system-ui;display:grid;place-items:center;min-height:100vh}main{width:min(100vw,1280px)}canvas{width:100%;display:block}p{padding:0 12px}

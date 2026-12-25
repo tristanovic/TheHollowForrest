@@ -1,0 +1,108 @@
+name: Validate game
+on: [push, pull_request]
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check assets/embedded.js
+          node --check src/game.js
+          node --check src/audio.js
+          node --check src/input.js
+          node --check src/dev-tools.js
+          node --check src/inner-balance.js
+          node --check src/inner-balance-render.js
+          for file in src/scenes/*.js src/render/*.js src/systems/*.js; do node --check "$file"; done
+      - name: Verify extraction against original baseline
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          html = Path('index.html').read_text()
+          for i in (1, 2):
+              html = html.replace(f'<link rel="stylesheet" href="src/style-{i}.css">', '<style>'+Path(f'src/style-{i}.css').read_text()+'</style>')
+          assets = Path('assets/embedded.js').read_text()
+          decl, med = assets.split('\nconst meditationAsset = ', 1)
+          med = json.loads(med.strip()[:-1])
+          js = Path('src/game.js').read_text()
+          sources = {'game': js, 'world': Path('src/scenes/world.js').read_text(), 'chamber': Path('src/scenes/chamber.js').read_text()}
+          manifest = json.loads("[{\"mod\":\"force\",\"file\":\"game\",\"marker\":\"/* physics: force */\",\"prefix\":\"\",\"suffix\":\"\"},{\"mod\":\"mechanisms\",\"file\":\"game\",\"marker\":\"/* physics: pillar */\",\"prefix\":\"\",\"suffix\":\"\"},{\"mod\":\"physics\",\"file\":\"game\",\"marker\":\"/* physics: collision */\",\"prefix\":\"\",\"suffix\":\"\"},{\"mod\":\"mechanisms\",\"file\":\"world\",\"marker\":\"/* physics: swing */\",\"prefix\":\"\",\"suffix\":\"\"},{\"mod\":\"force\",\"file\":\"chamber\",\"marker\":\"/* physics: strain */\",\"prefix\":\"\",\"suffix\":\"\"},{\"mod\":\"force\",\"file\":\"world\",\"marker\":\"/* physics: worldCast */const {casting,applying,direction}=worldCast(d,swingTarget,hasTarget,dx);\",\"prefix\":\"function worldCast(d,swingTarget,hasTarget,dx){\",\"suffix\":\"return {casting,applying,direction};}\"},{\"mod\":\"player\",\"file\":\"world\",\"marker\":\"/* physics: worldPlayer */worldPlayer(d);\",\"prefix\":\"function worldPlayer(d){\",\"suffix\":\"}\"},{\"mod\":\"physics\",\"file\":\"world\",\"marker\":\"/* physics: worldRock */worldRock(d);\",\"prefix\":\"function worldRock(d){\",\"suffix\":\"}\"},{\"mod\":\"force\",\"file\":\"chamber\",\"marker\":\"/* physics: chamberCast */chamberCast();\\n\",\"prefix\":\"function chamberCast(){ \",\"suffix\":\"}\"},{\"mod\":\"player\",\"file\":\"chamber\",\"marker\":\"/* physics: chamberPlayer */chamberPlayer(d,surfaces);\",\"prefix\":\"function chamberPlayer(d,surfaces){\",\"suffix\":\"}\"}]")
+          modules = {}
+          for name in ('force', 'mechanisms', 'physics', 'player'):
+              modules[name] = Path(f'src/systems/{name}.js').read_text()[:-1].split('\n/* extraction boundary */\n')
+              html = html.replace(f'<script src="src/systems/{name}.js"></script>', '')
+          for item in manifest:
+              part = modules[item['mod']].pop(0)
+              prefix, suffix = item['prefix'], item['suffix']
+              assert part.startswith(prefix) and part.endswith(suffix)
+              original = part[len(prefix):len(part)-len(suffix)]
+              sources[item['file']] = sources[item['file']].replace(item['marker'], original, 1)
+          js = sources['game']
+          for name in ('wind', 'character', 'lighting', 'force-effects', 'primitives'):
+              render_code = Path(f'src/render/{name}.js').read_text().rstrip('\n')
+              if name == 'primitives':
+                  inline, stone = render_code.split('\n', 1)
+                  js = js.replace('/* render: primitives inline */', inline, 1).replace('/* render: stone */', stone, 1)
+              elif name == 'lighting':
+                  lines = render_code.splitlines()
+                  lines[5] = lines[5].replace('let motes;function initMotes(){motes=', 'const motes=', 1)[:-1]
+                  js = js.replace('/* render: lighting */initMotes();', '\n'.join(lines), 1)
+              else:
+                  js = js.replace(f'/* render: {name} */', render_code, 1)
+              html = html.replace(f'<script src="src/render/{name}.js"></script>', '')
+          a = Path('src/scenes/awakening.js').read_text().splitlines()
+          c = sources['chamber'].splitlines()
+          v = sources['world'].splitlines()
+          for marker, original in [
+              ('worldStep();}', v[0][len('function worldStep(){'):]),
+              ('/* scene: swing */', '\n'.join(v[1:8])),
+              ('/* scene: world render */', '\n'.join(v[8:15])),
+              ('/* scene: awakening */', '\n'.join(a[:-1])),
+              ('/* scene: intro */', a[-1]),
+              ('/* scene: chamber state */', c[0]),
+              ('/* scene: chamber logic */', '\n'.join(c[1:36])),
+              ('/* scene: temple atmosphere */', v[15]),
+              ('/* scene: chamber render */', '\n'.join(c[36:])),
+          ]:
+              js = js.replace(marker, original, 1)
+          for name in ('awakening', 'chamber', 'world'):
+              html = html.replace(f'<script src="src/scenes/{name}.js"></script>', '')
+          logic = Path('src/inner-balance.js').read_text().splitlines()
+          pointer = logic.pop()
+          render = Path('src/inner-balance-render.js').read_text().rstrip('\n')
+          js = js.replace('/* inner balance: extracted */', '\n'.join(logic+[render,pointer]), 1)
+          for name in ('inner-balance', 'inner-balance-render'):
+              html = html.replace(f'<script src="src/{name}.js"></script>', '')
+          for line in Path('src/input.js').read_text().splitlines():
+              name, body = line[len('function '):].split('(){', 1)
+              js = js.replace(name+'();', body[:-1], 1)
+          dev = Path('src/dev-tools.js').read_text()
+          js = js.replace('initDevTools();', dev[len('function initDevTools(){\n'):-len('\n}\n')], 1)
+          for name in ('input', 'dev-tools'):
+              html = html.replace(f'<script src="src/{name}.js"></script>', '')
+          audio = Path('src/audio.js').read_text().splitlines()
+          wind = audio.pop(0)
+          audio[4] = audio[4][len('function registerMusicInput(){'):-1]
+          audio[22] = audio[22][len('function registerFXInput(){'):-1]
+          js = js.replace('/* audio: wind */', wind).replace('/* audio: main */\nregisterMusicInput();\nregisterFXInput();', '\n'.join(audio))
+          html = html.replace('<script src="src/audio.js"></script>', '')
+          js = js[:1]+decl+js[1:].replace('images.meditate.src=meditationAsset', 'images.meditate.src='+json.dumps(med), 1)
+          html = html.replace('<script src="assets/embedded.js"></script><script src="src/game.js"></script>', '<script>'+js+'</script>')
+          assert html == Path('Game.html').read_text(), 'Baseline differs; revise this migration check deliberately when gameplay changes begin.'
+          PY
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python -m http.server 8000 > /tmp/game-server.log 2>&1 &
+          node tests/browser-smoke.cjs
