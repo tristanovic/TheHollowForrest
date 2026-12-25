@@ -94,3 +94,15 @@ jobs:
           html = html.replace('<script src="assets/embedded.js"></script><script src="src/game.js"></script>', '<script>'+js+'</script>')
           assert html == Path('Game.html').read_text(), 'Baseline differs; revise this migration check deliberately when gameplay changes begin.'
           PY
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python -m http.server 8000 > /tmp/game-server.log 2>&1 &
+          node tests/browser-smoke.cjs
