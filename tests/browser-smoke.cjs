@@ -18,6 +18,32 @@ const assert = require('node:assert/strict');
   assert((await state()).p.x>x,'movement');
   await page.keyboard.press('Space');await page.waitForTimeout(100);
   assert((await state()).p.y<512,'jump');
+  // Run deterministic mechanics checks synchronously, without animation-frame interference.
+  await jump('First gate');
+  const mechanics=await page.evaluate(()=>{
+   const results={};
+   p.x=800; b.x=980; b.vx=0; p.ground=true; grab=0; forceTarget='rock';
+   keys.clear(); keys.add('KeyE'); aimTicks=0; aimDir=0; charge=0;
+   for(let i=0;i<100;i++)worldCast(0,false,true,b.x+32-p.x-16);
+   results.push=b.vx>0;
+   b.vx=0; keys.clear();keys.add('KeyQ');
+   for(let i=0;i<100;i++)worldCast(0,false,true,b.x+32-p.x-16);
+   results.pull=b.vx<0;
+   keys.clear();
+   results.closedPillar=rockCollision(door-100,door+50)===door-64;
+   gate=1;
+   results.openPillar=rockCollision(door-100,door+50)===door+50;
+   forceStrain=0;liftExhausted=false;
+   for(let i=0;i<480;i++)strainTick(true,5,true);
+   results.heavyExhaustion=liftExhausted&&forceStrain===1;
+   strainTick(false,5,false);
+   results.recovery=!liftExhausted&&forceStrain<1;
+   forceStrain=0;liftExhausted=false;
+   for(let i=0;i<480;i++)strainTick(true,1,true);
+   results.lightEndurance=!liftExhausted&&forceStrain<1;
+   return results;
+  });
+  for(const [name,passed] of Object.entries(mechanics))assert(passed,name);
   for(const label of ['First gate','The Forgotten Ruins','Hall of Pillars','The Broken Passage','The Inner Balance I','The Inner Balance II','The Chamber of Balance','Golden gate (open)']){
    await jump(label);
    const s=await state();
