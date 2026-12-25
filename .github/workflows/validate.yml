@@ -16,7 +16,7 @@ jobs:
           node --check src/dev-tools.js
           node --check src/inner-balance.js
           node --check src/inner-balance-render.js
-          for file in src/scenes/*.js; do node --check "$file"; done
+          for file in src/scenes/*.js src/render/*.js; do node --check "$file"; done
       - name: Verify extraction against original baseline
         run: |
           python - <<'PY'
@@ -29,6 +29,18 @@ jobs:
           decl, med = assets.split('\nconst meditationAsset = ', 1)
           med = json.loads(med.strip()[:-1])
           js = Path('src/game.js').read_text()
+          for name in ('wind', 'character', 'lighting', 'force-effects', 'primitives'):
+              render_code = Path(f'src/render/{name}.js').read_text().rstrip('\n')
+              if name == 'primitives':
+                  inline, stone = render_code.split('\n', 1)
+                  js = js.replace('/* render: primitives inline */', inline, 1).replace('/* render: stone */', stone, 1)
+              elif name == 'lighting':
+                  lines = render_code.splitlines()
+                  lines[5] = lines[5].replace('let motes;function initMotes(){motes=', 'const motes=', 1)[:-1]
+                  js = js.replace('/* render: lighting */initMotes();', '\n'.join(lines), 1)
+              else:
+                  js = js.replace(f'/* render: {name} */', render_code, 1)
+              html = html.replace(f'<script src="src/render/{name}.js"></script>', '')
           a = Path('src/scenes/awakening.js').read_text().splitlines()
           c = Path('src/scenes/chamber.js').read_text().splitlines()
           v = Path('src/scenes/world.js').read_text().splitlines()
