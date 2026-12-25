@@ -1,0 +1,2 @@
+function img(n,x,y,w,h){let a=images[n];if(a.complete&&a.naturalWidth)g.drawImage(a,x,y,w,h)}function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
+function stone(x,y,w,h,tone){rect(x,y,w,h,`rgb(${tone},${tone},${tone})`);g.strokeStyle='#111';g.lineWidth=2;g.strokeRect(x,y,w,h);g.strokeStyle='#ffffff18';g.beginPath();g.moveTo(x+2,y+h-2);g.lineTo(x+2,y+2);g.lineTo(x+w-2,y+2);g.stroke();for(let j=0;j<5;j++){let u=((Math.sin(x*13+y*7+j*19)*43758)%1+1)%1;rect(x+u*w,y+((j*23+Math.abs(x))%Math.max(1,h-3)),Math.min(18,w*(1-u)),1,'#0003');}}
