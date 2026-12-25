@@ -16,7 +16,7 @@ jobs:
           node --check src/dev-tools.js
           node --check src/inner-balance.js
           node --check src/inner-balance-render.js
-          for file in src/scenes/*.js src/render/*.js; do node --check "$file"; done
+          for file in src/scenes/*.js src/render/*.js src/systems/*.js; do node --check "$file"; done
       - name: Verify extraction against original baseline
         run: |
           python - <<'PY'
@@ -29,6 +29,19 @@ jobs:
           decl, med = assets.split('\nconst meditationAsset = ', 1)
           med = json.loads(med.strip()[:-1])
           js = Path('src/game.js').read_text()
+          sources = {'game': js, 'world': Path('src/scenes/world.js').read_text(), 'chamber': Path('src/scenes/chamber.js').read_text()}
+          manifest = json.loads("[{\"mod\":\"force\",\"file\":\"game\",\"marker\":\"/* physics: force */\",\"prefix\":\"\",\"suffix\":\"\"},{\"mod\":\"mechanisms\",\"file\":\"game\",\"marker\":\"/* physics: pillar */\",\"prefix\":\"\",\"suffix\":\"\"},{\"mod\":\"physics\",\"file\":\"game\",\"marker\":\"/* physics: collision */\",\"prefix\":\"\",\"suffix\":\"\"},{\"mod\":\"mechanisms\",\"file\":\"world\",\"marker\":\"/* physics: swing */\",\"prefix\":\"\",\"suffix\":\"\"},{\"mod\":\"force\",\"file\":\"chamber\",\"marker\":\"/* physics: strain */\",\"prefix\":\"\",\"suffix\":\"\"},{\"mod\":\"force\",\"file\":\"world\",\"marker\":\"/* physics: worldCast */const {casting,applying,direction}=worldCast(d,swingTarget,hasTarget,dx);\",\"prefix\":\"function worldCast(d,swingTarget,hasTarget,dx){\",\"suffix\":\"return {casting,applying,direction};}\"},{\"mod\":\"player\",\"file\":\"world\",\"marker\":\"/* physics: worldPlayer */worldPlayer(d);\",\"prefix\":\"function worldPlayer(d){\",\"suffix\":\"}\"},{\"mod\":\"physics\",\"file\":\"world\",\"marker\":\"/* physics: worldRock */worldRock(d);\",\"prefix\":\"function worldRock(d){\",\"suffix\":\"}\"},{\"mod\":\"force\",\"file\":\"chamber\",\"marker\":\"/* physics: chamberCast */chamberCast();\\n\",\"prefix\":\"function chamberCast(){ \",\"suffix\":\"}\"},{\"mod\":\"player\",\"file\":\"chamber\",\"marker\":\"/* physics: chamberPlayer */chamberPlayer(d,surfaces);\",\"prefix\":\"function chamberPlayer(d,surfaces){\",\"suffix\":\"}\"}]")
+          modules = {}
+          for name in ('force', 'mechanisms', 'physics', 'player'):
+              modules[name] = Path(f'src/systems/{name}.js').read_text()[:-1].split('\n/* extraction boundary */\n')
+              html = html.replace(f'<script src="src/systems/{name}.js"></script>', '')
+          for item in manifest:
+              part = modules[item['mod']].pop(0)
+              prefix, suffix = item['prefix'], item['suffix']
+              assert part.startswith(prefix) and part.endswith(suffix)
+              original = part[len(prefix):len(part)-len(suffix)]
+              sources[item['file']] = sources[item['file']].replace(item['marker'], original, 1)
+          js = sources['game']
           for name in ('wind', 'character', 'lighting', 'force-effects', 'primitives'):
               render_code = Path(f'src/render/{name}.js').read_text().rstrip('\n')
               if name == 'primitives':
@@ -42,8 +55,8 @@ jobs:
                   js = js.replace(f'/* render: {name} */', render_code, 1)
               html = html.replace(f'<script src="src/render/{name}.js"></script>', '')
           a = Path('src/scenes/awakening.js').read_text().splitlines()
-          c = Path('src/scenes/chamber.js').read_text().splitlines()
-          v = Path('src/scenes/world.js').read_text().splitlines()
+          c = sources['chamber'].splitlines()
+          v = sources['world'].splitlines()
           for marker, original in [
               ('worldStep();}', v[0][len('function worldStep(){'):]),
               ('/* scene: swing */', '\n'.join(v[1:8])),
