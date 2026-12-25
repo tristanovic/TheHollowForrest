@@ -1,0 +1,3 @@
+function movePillar(value,on,x){let next=Math.max(0,Math.min(1,value+(on?.035:-.02)));if(next<value&&t%5===0)dust.push({x:x+Math.random()*35,y:590-next*240,vx:(Math.random()-.5)*2,vy:Math.random()*1.5,life:35});return next;}
+/* extraction boundary */
+function updateSwing(force){let ox=swing.x,oy=swing.y;swing.v+=-.00028*Math.sin(swing.a)+force*.00065*Math.cos(swing.a);swing.v*=.9995;swing.a+=swing.v;if(Math.abs(swing.a)>1.05){swing.a=Math.sign(swing.a)*1.05;swing.v*=-.35;}swing.x=4840+420*Math.sin(swing.a);swing.y=100+420*Math.cos(swing.a);swing.dx=swing.x-ox;swing.dy=swing.y-oy;if(area&&Math.abs(swing.v)>.009&&t%18===0){dust.push({x:4840,y:100,vx:(Math.random()-.5)*2,vy:1,life:65});if(music.ctx&&music.ctx.state==='running'&&fx.bus)mechHit(4840,.08,230,.24,0,true);}}
