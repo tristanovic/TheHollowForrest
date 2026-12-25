@@ -11,6 +11,7 @@ jobs:
       - run: |
           node --check assets/embedded.js
           node --check src/game.js
+          node --check src/audio.js
       - name: Verify extraction against original baseline
         run: |
           python - <<'PY'
@@ -23,6 +24,12 @@ jobs:
           decl, med = assets.split('\nconst meditationAsset = ', 1)
           med = json.loads(med.strip()[:-1])
           js = Path('src/game.js').read_text()
+          audio = Path('src/audio.js').read_text().splitlines()
+          wind = audio.pop(0)
+          audio[4] = audio[4][len('function registerMusicInput(){'):-1]
+          audio[22] = audio[22][len('function registerFXInput(){'):-1]
+          js = js.replace('/* audio: wind */', wind).replace('/* audio: main */\nregisterMusicInput();\nregisterFXInput();', '\n'.join(audio))
+          html = html.replace('<script src="src/audio.js"></script>', '')
           js = js[:1]+decl+js[1:].replace('images.meditate.src=meditationAsset', 'images.meditate.src='+json.dumps(med), 1)
           html = html.replace('<script src="assets/embedded.js"></script><script src="src/game.js"></script>', '<script>'+js+'</script>')
           assert html == Path('Game.html').read_text(), 'Baseline differs; revise this migration check deliberately when gameplay changes begin.'
