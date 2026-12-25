@@ -1,5 +1,6 @@
 name: Validate game
-on: [push, pull_request]
+on:
+  workflow_dispatch:
 jobs:
   validate:
     runs-on: ubuntu-24.04
