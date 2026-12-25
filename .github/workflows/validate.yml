@@ -14,6 +14,8 @@ jobs:
           node --check src/audio.js
           node --check src/input.js
           node --check src/dev-tools.js
+          node --check src/inner-balance.js
+          node --check src/inner-balance-render.js
       - name: Verify extraction against original baseline
         run: |
           python - <<'PY'
@@ -26,6 +28,12 @@ jobs:
           decl, med = assets.split('\nconst meditationAsset = ', 1)
           med = json.loads(med.strip()[:-1])
           js = Path('src/game.js').read_text()
+          logic = Path('src/inner-balance.js').read_text().splitlines()
+          pointer = logic.pop()
+          render = Path('src/inner-balance-render.js').read_text().rstrip('\n')
+          js = js.replace('/* inner balance: extracted */', '\n'.join(logic+[render,pointer]), 1)
+          for name in ('inner-balance', 'inner-balance-render'):
+              html = html.replace(f'<script src="src/{name}.js"></script>', '')
           for line in Path('src/input.js').read_text().splitlines():
               name, body = line[len('function '):].split('(){', 1)
               js = js.replace(name+'();', body[:-1], 1)
