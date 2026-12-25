@@ -12,6 +12,8 @@ jobs:
           node --check assets/embedded.js
           node --check src/game.js
           node --check src/audio.js
+          node --check src/input.js
+          node --check src/dev-tools.js
       - name: Verify extraction against original baseline
         run: |
           python - <<'PY'
@@ -24,6 +26,13 @@ jobs:
           decl, med = assets.split('\nconst meditationAsset = ', 1)
           med = json.loads(med.strip()[:-1])
           js = Path('src/game.js').read_text()
+          for line in Path('src/input.js').read_text().splitlines():
+              name, body = line[len('function '):].split('(){', 1)
+              js = js.replace(name+'();', body[:-1], 1)
+          dev = Path('src/dev-tools.js').read_text()
+          js = js.replace('initDevTools();', dev[len('function initDevTools(){\n'):-len('\n}\n')], 1)
+          for name in ('input', 'dev-tools'):
+              html = html.replace(f'<script src="src/{name}.js"></script>', '')
           audio = Path('src/audio.js').read_text().splitlines()
           wind = audio.pop(0)
           audio[4] = audio[4][len('function registerMusicInput(){'):-1]
