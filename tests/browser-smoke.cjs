@@ -51,6 +51,17 @@ const assert = require('node:assert/strict');
    if(label.includes('Chamber'))assert(s.chamber&&s.liftUnlocked&&s.cr.length===5);
    if(label.includes('Golden gate'))assert(s.latched);
   }
+  await jump('The Inner Balance I');
+  const drift=await page.evaluate(()=>{
+   const m=meditation; m.balanceTime=0;
+   const start=medTarget(m);m.balanceTime=2;
+   const shifted=medTarget(m);
+   m.rocks[0].x=shifted/m.rocks[0].m;
+   const compensated=Math.abs(medError(m))<1e-8;
+   m.rocks[0].x=0;
+   return {moves:Math.abs(shifted-start)>medTolerance(m),compensated,staticFails:Math.abs(medError(m))>medTolerance(m)};
+  });
+  for(const [name,passed] of Object.entries(drift))assert(passed,name);
   await page.keyboard.press('KeyM');await page.keyboard.press('KeyN');await page.keyboard.press('KeyL');
   assert.deepEqual(errors,[]);
   console.log('Browser smoke tests passed');
