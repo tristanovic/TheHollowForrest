@@ -9,7 +9,9 @@ The browser entry point is `index.html`; `Game.html` is the frozen original base
 - `inner-balance.js` and `inner-balance-render.js`: meditation simulation and presentation.
 - `systems/`: Force casting and strain, player movement, rock collision and pillar/swing mechanisms. World and chamber movement remain separate to preserve behavior.
 - `render/`: character/cape, lighting, wind, Force visuals and drawing primitives.
-- `audio.js`, `input.js`, `dev-tools.js`: audio, input registration and test navigation.
+- `music.js`: area cue selection, buffered soundtrack crossfades and effects-driven music gain.
+- `audio.js`, `input.js`, `dev-tools.js`: sound effects, input registration and test navigation.
+- `assets/audio/music/`: lossless FLAC exports. The playable area tracks include a rendered overlap and loop from two seconds to the end of the decoded buffer. Awakening starts once and hands off to the first area cue.
 - `assets/embedded.js`: original embedded image data.
 
 ## Dependency constraints

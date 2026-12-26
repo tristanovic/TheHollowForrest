@@ -13,6 +13,7 @@ jobs:
           node --check assets/embedded.js
           node --check src/game.js
           node --check src/audio.js
+          node --check src/music.js
           node --check src/input.js
           node --check src/dev-tools.js
           node --check src/inner-balance.js
