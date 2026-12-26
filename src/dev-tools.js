@@ -2,7 +2,7 @@ function initDevTools(){
 const devMenu=document.createElement('aside');devMenu.style.cssText='position:fixed;top:10px;right:10px;z-index:10000;background:#161616f5;color:#eee;border:1px solid #756442;border-radius:8px;padding:12px;font:14px system-ui;max-width:260px;box-shadow:0 6px 24px #0009';
 const devScenes=[['awakening','Awakening'],['forest','The Hollow Forest'],['first','First gate'],['ruins','The Forgotten Ruins'],['seal','Hall of Pillars'],['swing','The Broken Passage'],['med1','The Inner Balance I'],['med2','The Inner Balance II'],['chamber','The Chamber of Balance'],['open','Golden gate (open)']];
 const devToggle=document.createElement('button');devToggle.textContent='DEV · F2';devToggle.style.cssText='background:#292929;color:#e5c779;border:1px solid #756442;padding:7px 12px;border-radius:4px;cursor:pointer';devMenu.append(devToggle);const devList=document.createElement('div');devList.style.cssText='display:none;gap:5px;margin-top:8px';devMenu.append(devList);document.body.append(devMenu);
-function devShow(){devList.style.display=devList.style.display==='none'?'grid':'none';keys.clear();}devToggle.onclick=devShow;
+function devShow(){devList.style.display=devList.style.display==='none'?'grid':'none';keys.clear();clearForceHint();}devToggle.onclick=devShow;
 function devJump(id){keys.clear();intro.remove();introActive=false;awakening=-1;meditation=null;chamber=false;liftUnlocked=false;medNotice=0;forceStrain=0;liftExhausted=false;strainVisual=0;selected=-1;forceTarget=null;reset();
 if(id==='awakening'){introActive=true;awakening=0;awakeStart=performance.now();}
 if(id==='first')p.x=800;
