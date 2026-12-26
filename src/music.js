@@ -1,8 +1,8 @@
 const musicCues={
-  awakening:{file:'awakening.flac',next:'forest'},
-  forest:{file:'forest.flac',loopStart:2,next:'ruins'},
-  ruins:{file:'ruins.flac',loopStart:2,next:'balance'},
-  balance:{file:'balance.flac',loopStart:2}
+  awakening:{file:'awakening.flac.js',next:'forest'},
+  forest:{file:'forest.flac.js',loopStart:2,next:'ruins'},
+  ruins:{file:'ruins.flac.js',loopStart:2,next:'balance'},
+  balance:{file:'balance.flac.js',loopStart:2}
 };
 const musicLevel=.50;
 const musicCrossfade=2.5;

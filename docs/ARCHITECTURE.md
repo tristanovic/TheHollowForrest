@@ -1,6 +1,6 @@
 # Game architecture
 
-The browser entry point is `index.html`; `Game.html` is the frozen original baseline. Use a local HTTP server to run the modular version.
+The browser entry point is `index.html`. The modular game runs directly from disk or over HTTP. `Game.html` is the frozen original baseline.
 
 ## Responsibilities
 
@@ -11,7 +11,7 @@ The browser entry point is `index.html`; `Game.html` is the frozen original base
 - `render/`: character/cape, lighting, wind, Force visuals and drawing primitives.
 - `music.js`: area cue selection, buffered soundtrack crossfades and effects-driven music gain.
 - `audio.js`, `input.js`, `dev-tools.js`: sound effects, input registration and test navigation.
-- `assets/audio/music/`: lossless FLAC exports. The playable area tracks include a rendered overlap and loop from two seconds to the end of the decoded buffer. Awakening starts once and hands off to the first area cue.
+- `assets/audio/`: the runtime music and Force samples ship as lossless FLAC data in classic asset scripts so they load on demand from disk and over HTTP. The Force WAVs are source exports. The playable area tracks include a rendered overlap and loop from two seconds to the end of the decoded buffer. Awakening starts once and hands off to the first area cue.
 - `assets/embedded.js`: original embedded image data.
 
 ## Dependency constraints

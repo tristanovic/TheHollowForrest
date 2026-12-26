@@ -33,3 +33,4 @@ jobs:
       - run: |
           python -m http.server 8000 > /tmp/game-server.log 2>&1 &
           node tests/browser-smoke.cjs
+          GAME_TEST_URL="file://$PWD/index.html" node tests/browser-smoke.cjs

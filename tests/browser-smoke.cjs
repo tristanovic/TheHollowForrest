@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
-  await page.goto('http://127.0.0.1:8000/index.html');
+  await page.goto(process.env.GAME_TEST_URL||'http://127.0.0.1:8000/index.html');
   await page.waitForFunction(()=>typeof window.testState==='function');
   const state=()=>page.evaluate(()=>window.testState());
   const jump=async label=>{await page.keyboard.press('F2');await page.getByRole('button',{name:label,exact:true}).click();await page.waitForTimeout(250);};
@@ -21,6 +21,21 @@ const assert = require('node:assert/strict');
    const incoming=music.voices.get('forest'),outgoing=music.voices.get('awakening');
    return incoming.source.loop&&incoming.source.loopStart===2&&incoming.fade.to===1&&outgoing?.fade.to===0;
   }),'Awakening crossfades into the looping forest theme');
+  const musicMeter=await page.evaluateHandle(async()=>{
+   const meter=music.ctx.createAnalyser();
+   music.master.connect(meter);
+   return meter;
+  });
+  try{
+   await page.waitForFunction(meter=>{
+    const samples=new Float32Array(meter.fftSize);
+    meter.getFloatTimeDomainData(samples);
+    return samples.some(sample=>Math.abs(sample)>.001);
+   },musicMeter,{timeout:5000});
+  }finally{
+   await page.evaluate(meter=>music.master.disconnect(meter),musicMeter);
+   await musicMeter.dispose();
+  }
   const x=(await state()).p.x;
   await page.keyboard.down('KeyD');await page.waitForTimeout(400);await page.keyboard.up('KeyD');
   assert((await state()).p.x>x,'movement');

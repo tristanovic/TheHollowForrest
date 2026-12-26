@@ -24,15 +24,28 @@ function effectPeak(){
 }
 
 async function loadAudioBuffer(context,path){
-  const response=await fetch(path);
-  if(!response.ok)throw new Error(path+' ('+response.status+')');
-  return context.decodeAudioData(await response.arrayBuffer());
+  // Classic asset scripts load from disk as well as over HTTP.
+  const script=document.createElement('script');
+  script.src=path;
+  try{
+    await new Promise((resolve,reject)=>{
+      script.onload=resolve;
+      script.onerror=()=>reject(new Error('Audio asset unavailable: '+path));
+      document.head.append(script);
+    });
+    const data=atob(script.audioBase64);
+    const bytes=new Uint8Array(data.length);
+    for(let i=0;i<data.length;i++)bytes[i]=data.charCodeAt(i);
+    return await context.decodeAudioData(bytes.buffer);
+  }finally{
+    script.remove();
+  }
 }
 
 function loadForceAudio(context){
   if(forceAudio.loading)return;
   forceAudio.loading=true;
-  Promise.all(['force-loop.wav','force-outro.wav'].map(name=>loadAudioBuffer(context,'assets/audio/'+name)))
+  Promise.all(['force-loop.flac.js','force-outro.flac.js'].map(name=>loadAudioBuffer(context,'assets/audio/'+name)))
   .then(([loop,outro])=>{
     forceAudio.clips={loop,outro};
   }).catch(error=>console.warn('Force audio samples unavailable',error));
