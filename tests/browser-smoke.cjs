@@ -74,6 +74,9 @@ const assert = require('node:assert/strict');
   await page.keyboard.down('KeyQ');
   await page.waitForFunction(()=>forceAudio.cast?.voice?.source.loop);
   await page.waitForFunction(()=>music.duckTarget===.38&&music.duck.gain.value<.6);
+  await page.waitForFunction(()=>music.ctx.currentTime-forceAudio.cast.voice.startedAt>.12);
+  assert.equal(await page.evaluate(()=>forceAudio.cast.voice.gain.gain.value),.5,
+    'Force loop plays at half gain after its fade-in');
   await page.keyboard.press('KeyN');
   await page.waitForFunction(()=>fx.muted&&music.duckTarget===1&&!music.muted);
   await page.keyboard.press('KeyN');
@@ -91,6 +94,9 @@ const assert = require('node:assert/strict');
     'releasing the last Force key plays a one-shot outro');
   assert(await page.evaluate(()=>music.duckTarget===.38),'music stays lowered through the Force outro');
   const worldOutro=await page.evaluateHandle(()=>forceAudio.outro);
+  await page.waitForFunction(voice=>music.ctx.currentTime-voice.startedAt>.12,worldOutro);
+  assert.equal(await page.evaluate(voice=>voice.gain.gain.value,worldOutro),.5,
+    'Force outro plays at the same half gain');
   await page.keyboard.up('KeyE');
   assert(await page.evaluate(voice=>forceAudio.outro===voice,worldOutro),
     'duplicate key-up does not start a second outro');

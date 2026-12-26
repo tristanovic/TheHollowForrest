@@ -5,6 +5,7 @@
 - Vier SoundGen-muziekstukken voor Awakening, het bos, de ruïnes en Balance. De speelgebieden hebben doorlopende lussen en wisselen van stuk met een crossfade.
 - De muziek klinkt zachter bij actieve Force, tijdens de Force-outro en bij luide effecten. M en N blijven afzonderlijk werken.
 - De soundtrack en Force-samples laden ook bij rechtstreeks openen van `index.html` vanaf schijf.
+- De Force-lus, outro en procedurele terugval spelen op halve signaalsterkte.
 - De modulaire build gebruikt een doorlopende SoundGen-resonantie voor actieve Force en een korte outro zodra de laatste toepasselijke Force-toets wordt losgelaten.
 - De procedurele Force-effecten blijven beschikbaar als de samples niet kunnen worden geladen. De volumebalans met gamemuziek en omgevingsgeluid staat nog open voor een luistertest.
 

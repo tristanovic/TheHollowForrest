@@ -86,6 +86,7 @@ Geobserveerd in v56: vijf stenen (massa 1–5), drie hefplatforms met doelbelast
 - De modulaire build speelt de soundtrack en Force-samples ook af als `index.html` rechtstreeks vanaf schijf wordt geopend.
 - M schakelt muziek en N schakelt effecten. De muziekbus dempt de soundtrack met 6 dB voor de basismix, zakt tijdens actieve Force en de uitklank ongeveer 8 dB verder terug en geeft korte, luide effecten zoals poortmechanieken tijdelijk voorrang. De definitieve volumebalans vraagt een luistertest.
 - In de modulaire build begint de doorlopende Force-resonantie zodra een geldige Force-actie kracht levert. De resonantie blijft lopen zolang een toepasselijke Force-toets ingedrukt is. Bij de laatste losgelaten toets gaat de lus met een korte crossfade over in één uitdovende outro. In de wereld tellen Q en E mee, bij Lift en tijdens de meditatie telt ook W mee. Focusverlies en scènewissels beëindigen de feedback zonder outro. N schakelt deze effecten mee.
+- De Force-lus, outro en procedurele terugval krijgen een gain van 0,5 vóór de effectenmix.
 
 ## 8. Puzzeldesign en toegankelijkheid
 

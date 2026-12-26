@@ -14,6 +14,7 @@ function updateMechanism(){const a=music.ctx;if(!mech.voices)initMechanism();con
 
 const forceAudio={loading:false,clips:null,cast:null,outro:null,scene:null,epoch:-1,releaseUntil:0};
 const forceAudioCrossfade=.12;
+const forceAudioLevel=.50;
 
 function effectPeak(){
   if(!fx.meter)return 0;
@@ -66,7 +67,7 @@ function playForceClip(buffer,loop){
   source.buffer=buffer;
   source.loop=loop;
   gain.gain.setValueAtTime(0,now);
-  gain.gain.linearRampToValueAtTime(1,now+forceAudioCrossfade);
+  gain.gain.linearRampToValueAtTime(forceAudioLevel,now+forceAudioCrossfade);
   source.connect(gain).connect(fx.bus);
   const voice={source,gain,startedAt:now};
   source.onended=()=>{
@@ -81,7 +82,7 @@ function playForceClip(buffer,loop){
 function fadeForceClip(voice,duration){
   if(!voice)return;
   const now=music.ctx.currentTime,param=voice.gain.gain;
-  const level=Math.min(1,(now-voice.startedAt)/forceAudioCrossfade);
+  const level=forceAudioLevel*Math.min(1,(now-voice.startedAt)/forceAudioCrossfade);
   param.cancelScheduledValues(now);
   param.setValueAtTime(level,now);
   param.linearRampToValueAtTime(0,now+duration);
@@ -106,8 +107,8 @@ function releaseForceAudio(){
     forceAudio.outro=playForceClip(forceAudio.clips.outro,false);
   }else{
     forceAudio.releaseUntil=music.ctx.currentTime+.65;
-    grain(.65,.24,420,.65,0,1,.025);
-    impact(.15,55,.48,0,1);
+    grain(.65,.24*forceAudioLevel,420,.65,0,1,.025);
+    impact(.15*forceAudioLevel,55,.48,0,1);
   }
 }
 
@@ -129,16 +130,17 @@ function updateForceAudio(now){
     const voice=forceAudio.clips?playForceClip(forceAudio.clips.loop,true):null;
     forceAudio.cast={voice,strength};
     if(!voice){
-      impact(.30,64,.85,0,1);
-      grain(1.05,.48,250,.65,0,1,.20);
-      grain(.8,.17,1000,.7,.08,1,.18);
+      impact(.30*forceAudioLevel,64,.85,0,1);
+      grain(1.05,.48*forceAudioLevel,250,.65,0,1,.20);
+      grain(.8,.17*forceAudioLevel,1000,.7,.08,1,.18);
     }
   }
   if(strength>0&&forceAudio.cast)forceAudio.cast.strength=strength;
   const procedural=forceAudio.cast?.voice?0:forceAudio.cast?.strength??0;
-  fx.field.gain.setTargetAtTime(procedural*(.7+(.09+(chamber?strainVisual*.18:0))*Math.sin(now*12)),now,.08);
+  const level=procedural*forceAudioLevel;
+  fx.field.gain.setTargetAtTime(level*(.7+(.09+(chamber?strainVisual*.18:0))*Math.sin(now*12)),now,.08);
   fx.wind.frequency.setTargetAtTime(170+procedural*540,now,.1);
-  fx.bass.gain.setTargetAtTime(procedural*(.38+.045*Math.sin(now*9)),now,.1);
+  fx.bass.gain.setTargetAtTime(level*(.38+.045*Math.sin(now*9)),now,.1);
 }
 
 function updateFX(){const a=music.ctx;if(!a||a.state!=='running')return;initFX();loadForceAudio(a);updateWindAudio();updateMechanism();const now=a.currentTime,phase=Math.floor((rig.phase+Math.PI/2)/Math.PI);const moving=p.ground&&Math.abs(p.vx)>.55;if(moving&&phase!==fx.phase&&now>=fx.nextStep){footstep(grab?.8:1);fx.nextStep=now+.16;}if(!p.ground&&fx.ground&&p.vy<0){grain(.19,.13,530,.7);grain(.24,.065,1400,.7,.02);impact(.05,100,.10);}if(p.ground&&!fx.ground){const k=Math.min(1,Math.max(.25,fx.vy/15));impact(.17*k,82,.18);grain(.22,.35*k,420,.65);grain(.15,.16*k,1700,.8,.025);}
