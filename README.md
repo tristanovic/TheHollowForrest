@@ -4,7 +4,7 @@ Atmosferische Jedi Metroidvania met Force-mechanics, ontdekking en omgevingspuzz
 
 ## Spelen
 
-Open `Game.html` in een moderne desktopbrowser. F2 opent de DEV-navigatie. De originele v56-build is geïmporteerd op main in commit `433eaafa390356e206ce2eb89b7d2b58c98e84f4`. De interne titel v0.54 DEV is historisch behouden.
+Start vanuit de projectmap `python -m http.server 8000` en open [de modulaire build](http://localhost:8000/index.html) in een moderne desktopbrowser. F2 opent de DEV-navigatie. De originele v56-build staat in `Game.html` en is geïmporteerd op main in commit `433eaafa390356e206ce2eb89b7d2b58c98e84f4`. De interne titel v0.54 DEV is historisch behouden.
 
 ## Documentatie
 

@@ -44,6 +44,33 @@ const assert = require('node:assert/strict');
    return results;
   });
   for(const [name,passed] of Object.entries(mechanics))assert(passed,name);
+  await page.waitForFunction(()=>forceAudio.clips?.loop.duration===20&&forceAudio.clips.outro.duration>0);
+  await page.evaluate(()=>{
+   p.x=800; b.x=980; b.vx=0; forceTarget='rock'; aimTicks=aimDir=charge=effort=0;
+  });
+  await page.keyboard.down('KeyQ');
+  await page.waitForFunction(()=>forceAudio.cast?.voice?.source.loop);
+  const worldLoop=await page.evaluateHandle(()=>forceAudio.cast.voice);
+  await page.keyboard.down('KeyE');
+  await page.waitForFunction(()=>effort===0);
+  assert(await page.evaluate(voice=>forceAudio.cast?.voice===voice&&!forceAudio.outro,worldLoop),
+    'opposing Force controls keep the same loop even when physics pauses');
+  await page.keyboard.up('KeyQ');
+  assert(await page.evaluate(voice=>forceAudio.cast?.voice===voice&&!forceAudio.outro,worldLoop),
+    'releasing Q while E is held does not play an outro');
+  await page.keyboard.up('KeyE');
+  assert(await page.evaluate(()=>!forceAudio.cast&&forceAudio.outro?.source.loop===false),
+    'releasing the last Force key plays a one-shot outro');
+  const worldOutro=await page.evaluateHandle(()=>forceAudio.outro);
+  await page.keyboard.up('KeyE');
+  assert(await page.evaluate(voice=>forceAudio.outro===voice,worldOutro),
+    'duplicate key-up does not start a second outro');
+  await page.keyboard.down('KeyQ');
+  await page.waitForFunction(()=>forceAudio.cast?.voice?.source.loop&&!forceAudio.outro);
+  await page.evaluate(()=>dispatchEvent(new Event('blur')));
+  assert(await page.evaluate(()=>!forceAudio.cast&&!forceAudio.outro),
+    'loss of focus cancels the loop without an outro');
+  await page.keyboard.up('KeyQ');
   for(const label of ['First gate','The Forgotten Ruins','Hall of Pillars','The Broken Passage','The Inner Balance I','The Inner Balance II','The Chamber of Balance','Golden gate (open)']){
    await jump(label);
    const s=await state();
@@ -51,6 +78,18 @@ const assert = require('node:assert/strict');
    if(label.includes('Chamber'))assert(s.chamber&&s.liftUnlocked&&s.cr.length===5);
    if(label.includes('Golden gate'))assert(s.latched);
   }
+  await jump('The Chamber of Balance');
+  await page.evaluate(()=>{p.x=100; selected=0;});
+  await page.keyboard.down('KeyW');
+  await page.waitForFunction(()=>forceAudio.cast?.voice?.source.loop);
+  const liftLoop=await page.evaluateHandle(()=>forceAudio.cast.voice);
+  await page.keyboard.down('KeyE');
+  await page.keyboard.up('KeyW');
+  assert(await page.evaluate(voice=>forceAudio.cast?.voice===voice&&!forceAudio.outro,liftLoop),
+    'releasing Lift while Push is held leaves the loop running');
+  await page.keyboard.up('KeyE');
+  assert(await page.evaluate(()=>!forceAudio.cast&&forceAudio.outro?.source.loop===false),
+    'releasing Push after Lift plays the outro');
   await jump('The Inner Balance I');
   const drift=await page.evaluate(()=>{
    const m=meditation; m.balanceTime=0;

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- De modulaire build gebruikt een doorlopende SoundGen-resonantie voor actieve Force en een korte outro zodra de laatste toepasselijke Force-toets wordt losgelaten.
+- De procedurele Force-effecten blijven beschikbaar als de samples niet kunnen worden geladen. De volumebalans met gamemuziek en omgevingsgeluid staat nog open voor een luistertest.
+
 ## v0.56-dev — 2026-12-24
 
 - Original standalone game imported as `Game.html` on main (commit `433eaafa390356e206ce2eb89b7d2b58c98e84f4`).

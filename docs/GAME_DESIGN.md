@@ -83,6 +83,7 @@ Geobserveerd in v56: vijf stenen (massa 1–5), drie hefplatforms met doelbelast
 - Gebruik de bestaande karakterasset als visuele referentie; niet vervangen door een generieke stickfigure of een afwijkend personage zonder review.
 - Force-effecten moeten dynamisch en organisch zijn. De meditatiegolven gedragen zich visueel als waterrimpels.
 - Gebiedsspecifieke muziek en omgevingsgeluid. Muziek en effecten afzonderlijk schakelbaar. De v56-build bevat Web Audio-logica; exacte muziekstijl en verdere soundtrack nog uitwerken.
+- In de modulaire build begint de doorlopende Force-resonantie zodra een geldige Force-actie kracht levert. De resonantie blijft lopen zolang een toepasselijke Force-toets ingedrukt is. Bij de laatste losgelaten toets gaat de lus met een korte crossfade over in één uitdovende outro. In de wereld tellen Q en E mee, bij Lift en tijdens de meditatie telt ook W mee. Focusverlies en scènewissels beëindigen de feedback zonder outro. N schakelt deze effecten mee. De balans met muziek en omgevingsgeluid vraagt nog een luistertest in de game.
 
 ## 8. Puzzeldesign en toegankelijkheid
 
