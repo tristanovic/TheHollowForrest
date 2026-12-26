@@ -7,12 +7,35 @@ const assert = require('node:assert/strict');
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
-  await page.goto('http://127.0.0.1:8000/index.html');
+  await page.goto(process.env.GAME_TEST_URL||'http://127.0.0.1:8000/index.html');
   await page.waitForFunction(()=>typeof window.testState==='function');
   const state=()=>page.evaluate(()=>window.testState());
   const jump=async label=>{await page.keyboard.press('F2');await page.getByRole('button',{name:label,exact:true}).click();await page.waitForTimeout(250);};
   await page.locator('#begin').click();
+  await jump('Awakening');
+  await page.waitForFunction(()=>music.current==='awakening'&&music.voices.has('awakening'));
+  assert(await page.evaluate(()=>!music.voices.get('awakening').source.loop),'Awakening plays once');
   await jump('The Hollow Forest');
+  await page.waitForFunction(()=>music.current==='forest');
+  assert(await page.evaluate(()=>{
+   const incoming=music.voices.get('forest'),outgoing=music.voices.get('awakening');
+   return incoming.source.loop&&incoming.source.loopStart===2&&incoming.fade.to===1&&outgoing?.fade.to===0;
+  }),'Awakening crossfades into the looping forest theme');
+  const musicMeter=await page.evaluateHandle(async()=>{
+   const meter=music.ctx.createAnalyser();
+   music.master.connect(meter);
+   return meter;
+  });
+  try{
+   await page.waitForFunction(meter=>{
+    const samples=new Float32Array(meter.fftSize);
+    meter.getFloatTimeDomainData(samples);
+    return samples.some(sample=>Math.abs(sample)>.001);
+   },musicMeter,{timeout:5000});
+  }finally{
+   await page.evaluate(meter=>music.master.disconnect(meter),musicMeter);
+   await musicMeter.dispose();
+  }
   const x=(await state()).p.x;
   await page.keyboard.down('KeyD');await page.waitForTimeout(400);await page.keyboard.up('KeyD');
   assert((await state()).p.x>x,'movement');
@@ -50,6 +73,14 @@ const assert = require('node:assert/strict');
   });
   await page.keyboard.down('KeyQ');
   await page.waitForFunction(()=>forceAudio.cast?.voice?.source.loop);
+  await page.waitForFunction(()=>music.duckTarget===.38&&music.duck.gain.value<.6);
+  await page.waitForFunction(()=>music.ctx.currentTime-forceAudio.cast.voice.startedAt>.12);
+  assert.equal(await page.evaluate(()=>forceAudio.cast.voice.gain.gain.value),.5,
+    'Force loop plays at half gain after its fade-in');
+  await page.keyboard.press('KeyN');
+  await page.waitForFunction(()=>fx.muted&&music.duckTarget===1&&!music.muted);
+  await page.keyboard.press('KeyN');
+  await page.waitForFunction(()=>!fx.muted&&music.duckTarget===.38);
   const worldLoop=await page.evaluateHandle(()=>forceAudio.cast.voice);
   await page.keyboard.down('KeyE');
   await page.waitForFunction(()=>effort===0);
@@ -61,7 +92,11 @@ const assert = require('node:assert/strict');
   await page.keyboard.up('KeyE');
   assert(await page.evaluate(()=>!forceAudio.cast&&forceAudio.outro?.source.loop===false),
     'releasing the last Force key plays a one-shot outro');
+  assert(await page.evaluate(()=>music.duckTarget===.38),'music stays lowered through the Force outro');
   const worldOutro=await page.evaluateHandle(()=>forceAudio.outro);
+  await page.waitForFunction(voice=>music.ctx.currentTime-voice.startedAt>.12,worldOutro);
+  assert.equal(await page.evaluate(voice=>voice.gain.gain.value,worldOutro),.5,
+    'Force outro plays at the same half gain');
   await page.keyboard.up('KeyE');
   assert(await page.evaluate(voice=>forceAudio.outro===voice,worldOutro),
     'duplicate key-up does not start a second outro');
@@ -71,9 +106,32 @@ const assert = require('node:assert/strict');
   assert(await page.evaluate(()=>!forceAudio.cast&&!forceAudio.outro),
     'loss of focus cancels the loop without an outro');
   await page.keyboard.up('KeyQ');
+  await page.waitForFunction(()=>music.duckTarget===1);
+  await page.evaluate(()=>mechHit(p.x+16,.8,100,.4));
+  await page.waitForFunction(()=>music.duckTarget<1&&!forceAudio.cast&&!forceAudio.outro);
+  await page.waitForFunction(()=>music.duckTarget===1);
+  await page.evaluate(()=>{p.x=2371;});
+  await page.waitForFunction(()=>area===1&&music.current==='ruins');
+  assert(await page.evaluate(()=>{
+   const ruins=music.voices.get('ruins'),forest=music.voices.get('forest');
+   return ruins.source.loop&&ruins.fade.to===1&&forest?.fade.to===0;
+  }),'crossing into the ruins crossfades the previous region');
+  let ruinsVoice,balanceVoice;
   for(const label of ['First gate','The Forgotten Ruins','Hall of Pillars','The Broken Passage','The Inner Balance I','The Inner Balance II','The Chamber of Balance','Golden gate (open)']){
    await jump(label);
    const s=await state();
+   const cue=label==='First gate'?'forest':s.meditation||s.chamber?'balance':'ruins';
+   await page.waitForFunction(cue=>music.current===cue&&music.voices.get(cue)?.source.loop,cue);
+   if(cue==='ruins'){
+    if(!ruinsVoice)ruinsVoice=await page.evaluateHandle(()=>music.voices.get('ruins'));
+    assert(await page.evaluate(voice=>music.voices.get('ruins')===voice,ruinsVoice),
+      'halls in the ruins share one uninterrupted loop');
+   }
+   if(cue==='balance'){
+    if(!balanceVoice)balanceVoice=await page.evaluateHandle(()=>music.voices.get('balance'));
+    assert(await page.evaluate(voice=>music.voices.get('balance')===voice,balanceVoice),
+      'meditation stages and Chamber share one uninterrupted loop');
+   }
    if(label.includes('Inner Balance'))assert(s.meditation);
    if(label.includes('Chamber'))assert(s.chamber&&s.liftUnlocked&&s.cr.length===5);
    if(label.includes('Golden gate'))assert(s.latched);
@@ -101,7 +159,11 @@ const assert = require('node:assert/strict');
    return {moves:Math.abs(shifted-start)>medTolerance(m),compensated,staticFails:Math.abs(medError(m))>medTolerance(m)};
   });
   for(const [name,passed] of Object.entries(drift))assert(passed,name);
-  await page.keyboard.press('KeyM');await page.keyboard.press('KeyN');await page.keyboard.press('KeyL');
+  await page.keyboard.press('KeyM');
+  await page.waitForFunction(()=>music.muted&&music.master.gain.value<.05&&!fx.muted);
+  await page.keyboard.press('KeyM');
+  await page.waitForFunction(()=>!music.muted&&music.master.gain.value>.45&&!fx.muted);
+  await page.keyboard.press('KeyN');await page.keyboard.press('KeyL');
   assert.deepEqual(errors,[]);
   console.log('Browser smoke tests passed');
  } finally {await browser.close();}
