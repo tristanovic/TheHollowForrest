@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Awakening krijgt een nieuwe opstaananimatie met steun op hand en voet, gewichtsverplaatsing en een geleidelijke overgang naar het spelbeeld.
+- Het bestaande personage krijgt stabielere voeten bij het lopen, afzonderlijke sprong- en landingshoudingen, Force-houdingen voor Push, Pull en Lift en een cape die vertraagd reageert op beweging.
 - Vier SoundGen-muziekstukken voor Awakening, het bos, de ruïnes en Balance. De speelgebieden hebben doorlopende lussen en wisselen van stuk met een crossfade.
 - De muziek klinkt zachter bij actieve Force, tijdens de Force-outro en bij luide effecten. M en N blijven afzonderlijk werken.
 - De soundtrack en Force-samples laden ook bij rechtstreeks openen van `index.html` vanaf schijf.
