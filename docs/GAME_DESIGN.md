@@ -81,6 +81,8 @@ Geobserveerd in v56: vijf stenen (massa 1–5), drie hefplatforms met doelbelast
 - Monochrome wereld, sterke silhouetten, diepte, contrast, mist en organische omgevingsdetails.
 - Goud/geel als betekenisvol accent voor Force, meditatie en relevante belichting; geen willekeurige kleuruitbreiding.
 - Gebruik de bestaande karakterasset als visuele referentie; niet vervangen door een generieke stickfigure of een afwijkend personage zonder review.
+- In Awakening herstelt het personage eerst zijn oriëntatie, steunt op een hand, zet een voet onder zich en richt zich op vanuit een hurk. Het monochrome licht en het uitzoomen brengen de gewichtsverplaatsing in beeld en lopen over in de normale spelcamera.
+- Hetzelfde karakterrig gebruikt stappen op basis van afgelegde afstand en afzonderlijke houdingen voor rust, afzet, daling, landing, fysiek duwen en trekken, en Force Push, Pull en Lift. De cape volgt de schouder en reageert vertraagd op beweging en wind.
 - Force-effecten moeten dynamisch en organisch zijn. De meditatiegolven gedragen zich visueel als waterrimpels.
 - Gebiedsspecifieke muziek en omgevingsgeluid. De modulaire build speelt Awakening één keer. Het bos en de eerste poort, de ruïnes tot en met The Broken Passage, en de Balance-proeven met hun Chamber hebben elk een eigen lus. Bij een gebiedswissel lopen de stukken in 2,5 seconden in elkaar over. Gebieden die hetzelfde stuk delen laten de lus doorlopen.
 - De modulaire build speelt de soundtrack en Force-samples ook af als `index.html` rechtstreeks vanaf schijf wordt geopend.

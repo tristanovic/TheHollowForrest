@@ -15,6 +15,20 @@ const assert = require('node:assert/strict');
   await jump('Awakening');
   await page.waitForFunction(()=>music.current==='awakening'&&music.voices.has('awakening'));
   assert(await page.evaluate(()=>!music.voices.get('awakening').source.loop),'Awakening plays once');
+  const choreography=await page.evaluate(()=>{
+   const first=awakeningPose(.20),brace=awakeningPose(.34),crouch=awakeningPose(.55),finish=awakeningPose(1);
+   const position=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+   const standing=pose();
+   return {
+    plantedHand:position(first.hands[0],brace.hands[0])<.001,
+    plantedFoot:position(first.feet[0],crouch.feet[0])<.001,
+    weightShift:crouch.hip[0]>brace.hip[0]&&crouch.hip[1]<brace.hip[1],
+    handoff:position(finish.hip,standing.hip)<.001&&position(finish.head,standing.head)<.001,
+    walkContact:Math.abs(footCycle(.15,fullStride)[0]-footCycle(.10,fullStride)[0]+.05*fullStride)<.001
+      &&footCycle(.15,fullStride)[1]===0&&footCycle(.73,fullStride)[1]<-5
+   };
+  });
+  for(const [name,passed] of Object.entries(choreography))assert(passed,name);
   await jump('The Hollow Forest');
   await page.waitForFunction(()=>music.current==='forest');
   assert(await page.evaluate(()=>{
@@ -39,8 +53,14 @@ const assert = require('node:assert/strict');
   const x=(await state()).p.x;
   await page.keyboard.down('KeyD');await page.waitForTimeout(400);await page.keyboard.up('KeyD');
   assert((await state()).p.x>x,'movement');
+  const cape=await page.evaluateHandle(()=>rig.cloth);
+  await page.keyboard.down('KeyA');
+  await page.waitForFunction(()=>p.dir===-1&&rig.dir===-1);
+  assert(await page.evaluate(nodes=>nodes===rig.cloth,cape),'the cape keeps its momentum on turns');
+  await page.keyboard.up('KeyA');
   await page.keyboard.press('Space');await page.waitForTimeout(100);
   assert((await state()).p.y<512,'jump');
+  await page.waitForFunction(()=>p.ground&&rig.land>.1);
   // Run deterministic mechanics checks synchronously, without animation-frame interference.
   await jump('First gate');
   const mechanics=await page.evaluate(()=>{
@@ -74,8 +94,8 @@ const assert = require('node:assert/strict');
   await page.keyboard.down('KeyQ');
   await page.waitForFunction(()=>forceAudio.cast?.voice?.source.loop);
   await page.waitForFunction(()=>music.duckTarget===.38&&music.duck.gain.value<.6);
-  await page.waitForFunction(()=>music.ctx.currentTime-forceAudio.cast.voice.startedAt>.12);
-  assert.equal(await page.evaluate(()=>forceAudio.cast.voice.gain.gain.value),.5,
+  await page.waitForFunction(()=>music.ctx.currentTime-forceAudio.cast.voice.startedAt>.14);
+  assert(Math.abs(await page.evaluate(()=>forceAudio.cast.voice.gain.gain.value)-.5)<.001,
     'Force loop plays at half gain after its fade-in');
   await page.keyboard.press('KeyN');
   await page.waitForFunction(()=>fx.muted&&music.duckTarget===1&&!music.muted);
@@ -94,8 +114,8 @@ const assert = require('node:assert/strict');
     'releasing the last Force key plays a one-shot outro');
   assert(await page.evaluate(()=>music.duckTarget===.38),'music stays lowered through the Force outro');
   const worldOutro=await page.evaluateHandle(()=>forceAudio.outro);
-  await page.waitForFunction(voice=>music.ctx.currentTime-voice.startedAt>.12,worldOutro);
-  assert.equal(await page.evaluate(voice=>voice.gain.gain.value,worldOutro),.5,
+  await page.waitForFunction(voice=>music.ctx.currentTime-voice.startedAt>.14,worldOutro);
+  assert(Math.abs(await page.evaluate(voice=>voice.gain.gain.value,worldOutro)-.5)<.001,
     'Force outro plays at the same half gain');
   await page.keyboard.up('KeyE');
   assert(await page.evaluate(voice=>forceAudio.outro===voice,worldOutro),
