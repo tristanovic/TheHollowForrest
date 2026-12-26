@@ -63,6 +63,24 @@ const assert = require('node:assert/strict');
   await page.waitForFunction(()=>p.ground&&rig.land>.1);
   // Run deterministic mechanics checks synchronously, without animation-frame interference.
   await jump('First gate');
+  await page.keyboard.down('KeyQ');
+  await page.waitForFunction(()=>forceHint.cue?.reason==='missing'&&effort===0);
+  await page.waitForFunction(()=>!forceHint.cue);
+  await page.waitForTimeout(100);
+  assert(await page.evaluate(()=>!forceHint.cue&&forceHint.shown.has('missing')),
+    'holding a failed attempt does not repeat the hint');
+  await page.keyboard.up('KeyQ');
+  await page.keyboard.press('KeyQ');
+  assert(await page.evaluate(()=>forceHint.cue?.reason==='missing'),
+    'a new attempt after release can show the hint again');
+  await page.evaluate(()=>{p.x=646; b.x=980; forceTarget='rock';});
+  await page.keyboard.down('KeyE');
+  await page.waitForFunction(()=>forceHint.cue?.reason==='range'&&effort===0);
+  assert(await page.evaluate(()=>b.x+32-p.x-16===350),
+    'exact limit matches the world cast check');
+  await page.evaluate(()=>{p.x=647;});
+  await page.waitForFunction(()=>!forceHint.cue&&effort>0);
+  await page.keyboard.up('KeyE');
   const mechanics=await page.evaluate(()=>{
    const results={};
    p.x=800; b.x=980; b.vx=0; p.ground=true; grab=0; forceTarget='rock';
@@ -157,8 +175,13 @@ const assert = require('node:assert/strict');
    if(label.includes('Golden gate'))assert(s.latched);
   }
   await jump('The Chamber of Balance');
-  await page.evaluate(()=>{p.x=100; selected=0;});
+  await page.evaluate(()=>{p.x=100; selected=-1;});
   await page.keyboard.down('KeyW');
+  await page.waitForFunction(()=>forceHint.cue?.reason==='missing');
+  await page.evaluate(()=>{selected=4;});
+  await page.waitForFunction(()=>forceHint.cue?.reason==='range'&&effort===0);
+  await page.evaluate(()=>{selected=0;});
+  await page.waitForFunction(()=>!forceHint.cue&&effort>0);
   await page.waitForFunction(()=>forceAudio.cast?.voice?.source.loop);
   const liftLoop=await page.evaluateHandle(()=>forceAudio.cast.voice);
   await page.keyboard.down('KeyE');

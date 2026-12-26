@@ -26,3 +26,98 @@ function targetOutline(x,y,w,h,inRange,isSwing=false){
  g.restore();
 }
 const resonanceEdge=document.createElement('canvas');
+
+const forceHintDuration=108;
+const forceHint={scene:null,epoch:-1,shown:new Set(),cue:null};
+const reducedForceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const forceHintText={missing:'Kies een Force-doel',range:'Buiten bereik'};
+
+function clearForceHint(){
+  forceHint.shown.clear();
+  forceHint.cue=null;
+}
+
+function updateForceHint(){
+  const scene=introActive||meditation||won?null:chamber?'chamber':'world';
+  if(scene!==forceHint.scene||mechanismEpoch!==forceHint.epoch){
+    clearForceHint();
+    forceHint.scene=scene;
+    forceHint.epoch=mechanismEpoch;
+  }
+  if(!scene)return;
+
+  const pull=keys.has('KeyQ'),push=keys.has('KeyE'),lift=chamber&&keys.has('KeyW');
+  const target=chamber?chamberForceTarget():worldForceTarget();
+  const inRange=target&&(chamber?chamberForceInRange(target.x,target.y):worldForceInRange(target.x-p.x-16));
+  const reason=!target?'missing':inRange?null:'range';
+  if(forceHint.cue&&(forceHint.cue.reason!==reason||t-forceHint.cue.start>=forceHintDuration)){
+    forceHint.cue=null;
+  }
+  if(!(pull||push||lift))forceHint.shown.clear();
+
+  const horizontal=pull!==push;
+  if(!(horizontal||(lift&&!target?.isBolt))||!reason||forceHint.shown.has(reason))return;
+  const angle=target?Math.atan2(target.y-p.y-40,target.x-p.x-16):
+    !horizontal&&lift?-Math.PI/2:p.dir<0?Math.PI:0;
+  forceHint.shown.add(reason);
+  forceHint.cue={reason,start:t,angle};
+}
+
+function drawForceHint(){
+  const cue=forceHint.cue;
+  if(!cue)return;
+  const age=t-cue.start;
+  const alpha=Math.max(0,Math.min(1,(age+2)/8,(forceHintDuration-age)/24));
+  const x=p.x+16-(chamber?0:cam),y=p.y+40;
+  const reduced=reducedForceMotion.matches;
+  g.save();
+  g.setTransform(1,0,0,1,0,0);
+
+  // The field dissipates by the hand. It never draws a line to the object.
+  g.save();
+  g.translate(x,y);
+  g.rotate(cue.angle);
+  const folds=cue.reason==='range'?2:1;
+  for(let i=0;i<folds;i++){
+    const ticks=age-i*5;
+    if(ticks<0||ticks>32)continue;
+    const u=reduced ? .38 : ticks/32;
+    const glow=Math.min(1,(ticks+2)/6)*(1-ticks/32);
+    g.globalAlpha=glow*.84;
+    g.strokeStyle='#e7bd72';
+    g.shadowColor='#dca95e';
+    g.shadowBlur=7;
+    g.lineWidth=1.35;
+    g.lineCap='round';
+    g.beginPath();
+    const offset=17+u*19+i*4,rx=3.8+u*2,ry=8+Math.sin(u*Math.PI)*8;
+    g.ellipse(offset,0,rx,ry,0,-1.34,1.34);
+    if(cue.reason==='missing'){
+      g.moveTo(offset+Math.cos(2.1)*rx,Math.sin(2.1)*ry);
+      g.ellipse(offset,0,rx,ry,0,2.1,4.2);
+    }
+    g.stroke();
+  }
+  g.restore();
+
+  const label=forceHintText[cue.reason];
+  g.globalAlpha=alpha;
+  g.font='500 16px system-ui,sans-serif';
+  g.textAlign='center';
+  const width=g.measureText(label).width;
+  const labelX=Math.max(width/2+13,Math.min(c.width-width/2-13,x));
+  const labelY=Math.max(101,y-58-(reduced?0:Math.min(1,age/22)*4));
+  g.strokeStyle='rgba(12,10,7,.90)';
+  g.lineJoin='round';
+  g.lineWidth=4;
+  g.strokeText(label,labelX,labelY);
+  g.fillStyle='#f0dab0';
+  g.fillText(label,labelX,labelY);
+  const underline=g.createLinearGradient(labelX-21,0,labelX+21,0);
+  underline.addColorStop(0,'#e7bd7200');
+  underline.addColorStop(.5,'#e7bd72');
+  underline.addColorStop(1,'#e7bd7200');
+  g.fillStyle=underline;
+  g.fillRect(labelX-21,labelY+6,42,1);
+  g.restore();
+}

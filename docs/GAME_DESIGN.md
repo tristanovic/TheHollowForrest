@@ -57,6 +57,8 @@ Lift: wordt na de meditatieproeven vrijgespeeld. W bouwt lift op; massa beïnvlo
 
 Force Resonance: gravity distortion, aantrekking van particles en organische aura. Geen stippellijnen of selectiekaders. Visuele terugkoppeling maakt selectie, krachtopbouw en inspanning leesbaar zonder de wereld tot een technische UI te reduceren.
 
+Een Force-poging zonder selectie of buiten bereik krijgt een korte gouden rimpel bij het personage met respectievelijk ‘Kies een Force-doel’ of ‘Buiten bereik’. De melding gebruikt dezelfde bereikregels als de Force, verdwijnt zodra de oorzaak is opgelost en verschijnt per oorzaak één keer zolang de Force-toetsen ingedrukt blijven.
+
 ## 5. Inner Balance / The Art of Control
 
 Ontwerpbesluit: de eerdere muis-sleepproeven waren te gemakkelijk. De uitdaging moet voortkomen uit toetsenbediening, dosering, timing en meerdere gelijktijdige fysieke variabelen, niet alleen het vinden van een positie. Gouden cirkels moeten leven als golven in water. De personage-asset en belichting zijn belangrijk voor de uitstraling.

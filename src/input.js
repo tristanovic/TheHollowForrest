@@ -1,11 +1,27 @@
 function registerGameplayInput(){
-  addEventListener('keydown',e=>{if(['Space','ArrowLeft','ArrowRight','ArrowUp'].includes(e.code))e.preventDefault();if(!keys.has(e.code)){if(e.code==='KeyL')lighting=!lighting;if((['Space','ArrowUp'].includes(e.code))&&p.ground&&!grab&&!keys.has("KeyF")){p.vy=-15;p.ground=false}}keys.add(e.code)});
+  addEventListener('keydown',e=>{
+    if(['Space','ArrowLeft','ArrowRight','ArrowUp'].includes(e.code))e.preventDefault();
+    const fresh=!keys.has(e.code);
+    if(fresh){
+      if(e.code==='KeyL')lighting=!lighting;
+      if(['Space','ArrowUp'].includes(e.code)&&p.ground&&!grab&&!keys.has('KeyF')){
+        p.vy=-15;
+        p.ground=false;
+      }
+    }
+    keys.add(e.code);
+    if(fresh&&['KeyQ','KeyE','KeyW'].includes(e.code))updateForceHint();
+  });
   addEventListener('keyup',e=>{
-    if(keys.delete(e.code)&&['KeyQ','KeyE','KeyW'].includes(e.code))releaseForceAudio();
+    if(keys.delete(e.code)&&['KeyQ','KeyE','KeyW'].includes(e.code)){
+      releaseForceAudio();
+      updateForceHint();
+    }
   });
   addEventListener('blur',()=>{
     keys.clear();
     cancelForceAudio();
+    clearForceHint();
   });
 }
 function registerIntroInput(){document.getElementById('begin').addEventListener('click',beginGame);document.getElementById('skipIntro').addEventListener('click',()=>{intro.classList.add('fast');});addEventListener('keydown',e=>{if(!introActive||e.code==='F2')return;if(e.code==='Enter'){e.preventDefault();beginGame();}else if(e.code==='Escape'){if(awakening>=0)finishAwake();else intro.classList.add('fast');}else if(!['KeyM','KeyN'].includes(e.code)){e.preventDefault();}if(!['KeyM','KeyN'].includes(e.code))e.stopImmediatePropagation();},true);}
